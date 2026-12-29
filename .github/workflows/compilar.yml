@@ -1,0 +1,111 @@
+name: NoxTv
+
+# Cada día mira si OwnTV ha sacado versión. Si la hay, le pone la marca, la compila, la firma y
+# la publica aquí; la app se actualiza desde estas versiones. No interviene ningún equipo de casa.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Repetir la misma versión con cambios de marca (1-4); 0 = normal"
+        default: "0"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: compilar
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.v.outputs.base }}
+      version: ${{ steps.v.outputs.version }}
+      codigo: ${{ steps.v.outputs.codigo }}
+      hacer: ${{ steps.v.outputs.hacer }}
+    steps:
+      - name: Evitar que GitHub apague la comprobación diaria por inactividad
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/compilar.yml/enable"
+      - id: v
+        env:
+          REV: ${{ inputs.revision || '0' }}
+        run: |
+          set -euo pipefail
+          BASE=$(gh api repos/ahXN00/OwnTV/releases/latest --jq .tag_name)
+          [[ $BASE =~ ^v([0-9]+)\.([0-9]{1,2})\.([0-9]{1,2})$ ]] || { echo "::error::Etiqueta inesperada: $BASE"; exit 1; }
+          CODIGO=$(( (10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}) * 10 ))
+          [[ $REV =~ ^[0-4]$ ]] || { echo "::error::Revisión no válida"; exit 1; }
+          VERSION=${BASE#v}; [ "$REV" = 0 ] || VERSION="$VERSION.$REV"
+          EXISTE=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "any(.[]; .tag_name == \"v$VERSION\" or (.tag_name | startswith(\"v$VERSION.\")))")
+          HACER=true; [ "$EXISTE" = false ] || HACER=false
+          { echo "base=$BASE"; echo "version=$VERSION"; echo "codigo=$((CODIGO + REV))"; echo "hacer=$HACER"; } | tee -a "$GITHUB_OUTPUT"
+
+  compilar:
+    needs: mirar
+    if: needs.mirar.outputs.hacer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BASE: ${{ needs.mirar.outputs.base }}
+      VERSION_NAME: ${{ needs.mirar.outputs.version }}
+      VERSION_CODE: ${{ needs.mirar.outputs.codigo }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Traer OwnTV y sus recursos
+        id: src
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 -b "$BASE" https://github.com/ahXN00/OwnTV owntv
+          NUCLEO=$(sed -n 's/^owntvCore = "\(.*\)"$/\1/p' owntv/gradle/libs.versions.toml)
+          git clone -q --depth 1 -b "core-$NUCLEO" https://github.com/ahXN00/OwnTV_Core nucleo
+          echo "java=$(sed -n 's/^toolchainVersion=//p' owntv/gradle/gradle-daemon-jvm.properties)" >> "$GITHUB_OUTPUT"
+      - name: Poner la marca Nox
+        run: python3 herramientas/aplicar.py owntv nucleo "$GITHUB_REPOSITORY"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ steps.src.outputs.java }}
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Compilar y firmar
+        working-directory: owntv
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: nox
+        run: |
+          set -euo pipefail
+          export KEYSTORE_FILE="$RUNNER_TEMP/firma.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew :app:assembleStandardRelease --stacktrace
+          rm -f "$KEYSTORE_FILE"
+      - name: Comprobar la app
+        env:
+          HUELLA: ${{ vars.HUELLA_FIRMA }}
+        run: |
+          set -euo pipefail
+          APK=$(ls owntv/app/build/outputs/apk/standard/release/*.apk | head -n1)
+          HERR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$HERR/aapt2" dump badging "$APK" > datos.txt
+          grep -E "^package|^application-label:|^native-code|leanback" datos.txt
+          grep -q "^package: name='nox.tv' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" datos.txt
+          grep -q "^application-label:'NoxTv'" datos.txt
+          grep -q "armeabi-v7a" datos.txt
+          "$HERR/apksigner" verify --print-certs "$APK" | grep -qi "SHA-256 digest: $HUELLA"
+          cp "$APK" "NoxTv-v$VERSION_NAME.apk"
+      - name: Publicar la versión
+        run: |
+          set -euo pipefail
+          awk -v v="$BASE" '$0 ~ ("^## " v "([ \t]|$)") {f=1; next} /^## v/ {f=0} f' owntv/CHANGELOG.md > notas.md
+          printf '\nBasada en OwnTV %s (GPL-3.0): https://github.com/ahXN00/OwnTV/tree/%s\n' "$BASE" "$BASE" >> notas.md
+          gh release create "v$VERSION_NAME" "NoxTv-v$VERSION_NAME.apk" --target "$GITHUB_SHA" --title "NoxTv $VERSION_NAME" --notes-file notas.md

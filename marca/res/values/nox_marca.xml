@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name" translatable="false">NoxTv</string>
+    <color name="owntv_window_bg">#100F14</color>
+    <color name="owntv_icon_bg_board">#100F14</color>
+    <color name="owntv_icon_bg_cobalt">#100F14</color>
+    <color name="owntv_icon_bg_eggshell">#100F14</color>
+    <color name="owntv_icon_bg_olive">#100F14</color>
+    <color name="owntv_icon_bg_olive_cream">#100F14</color>
+    <color name="owntv_icon_bg_petrol">#100F14</color>
+    <color name="owntv_icon_bg_pixel">#100F14</color>
+    <color name="owntv_icon_bg_sunflower">#100F14</color>
+    <color name="owntv_icon_bg_tomato">#100F14</color>
+</resources>
