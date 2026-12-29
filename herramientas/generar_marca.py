@@ -37,16 +37,21 @@ def trazos(svg):
 
 LLAMA = trazos(kit / "assets/logo/simbolo.svg")          # 1024 × 1024, sin margen
 
-# El logo de NoxTv: el ojo de Nox dentro de un televisor con antena, en un lienzo de 1024.
+# El logo de NoxTv: el ojo de Nox en una tele retro con botones (la eligió Jorge entre seis), en un lienzo de 1024.
 # Cada pieza: (ruta, relleno, trazo, grosor).
 TELE = [
     ("M512,262L352,84M512,262L672,84", None, CREMA, 52),
     ("M316,900L276,976M708,900L748,976", None, CREMA, 52),
-    ("M196,262H828A124,124 0 0 1 952,386V776A124,124 0 0 1 828,900H196A124,124 0 0 1 72,776V386A124,124 0 0 1 196,262Z", "#1D1A20", CREMA, 52),
+    ("M176,236H848A130,130 0 0 1 978,366V796A130,130 0 0 1 848,926H176A130,130 0 0 1 46,796V366A130,130 0 0 1 176,236Z", CREMA, None, 0),
+    ("M200,300H640A90,90 0 0 1 730,390V772A90,90 0 0 1 640,862H200A90,90 0 0 1 110,772V390A90,90 0 0 1 200,300Z", FONDO, None, 0),
+    ("M798,410A54,54 0 1 1 906,410A54,54 0 1 1 798,410Z", "#FF8733", None, 0),
+    ("M798,560A54,54 0 1 1 906,560A54,54 0 1 1 798,560Z", FONDO, None, 0),
+    ("M812,690H892M812,760H892", None, FONDO, 28),
 ]
-OJO = (0.52, 512 - 512 * 0.52, 581 - 512 * 0.52)      # escala, x, y
-LOGO = "".join(f'<path android:pathData="{d}" android:strokeColor="{s}" android:strokeWidth="{g}" android:strokeLineCap="round" '
-               f'android:strokeLineJoin="round"' + (f' android:fillColor="{r}"' if r else "") + "/>" for d, r, s, g in TELE) \
+OJO = (440 / 1024, 420 - 220, 581 - 220)      # escala, x, y
+LOGO = "".join(f'<path android:pathData="{d}"' + (f' android:fillColor="{r}"' if r else "")
+               + (f' android:strokeColor="{s}" android:strokeWidth="{g}" android:strokeLineCap="round" android:strokeLineJoin="round"' if s else "")
+               + "/>" for d, r, s, g in TELE) \
     + f'<group android:scaleX="{OJO[0]}" android:scaleY="{OJO[0]}" android:translateX="{OJO[1]}" android:translateY="{OJO[2]}">{LLAMA}</group>'
 
 def vector(lado, motivo):
@@ -92,7 +97,7 @@ CAB = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {0} {1}">'
 simbolo = sal.parent / "logo.svg"
 simbolo.parent.mkdir(parents=True, exist_ok=True)
 simbolo.write_text(CAB.format(1024, 1024) + "".join(
-    f'<path d="{d}" fill="{r or "none"}" stroke="{s}" stroke-width="{g}" stroke-linecap="round" stroke-linejoin="round"/>' for d, r, s, g in TELE)
+    f'<path d="{d}" fill="{r or "none"}" stroke="{s or "none"}" stroke-width="{g}" stroke-linecap="round" stroke-linejoin="round"/>' for d, r, s, g in TELE)
     + incrustar(kit / "assets/logo/simbolo.svg", OJO[1], OJO[2], 1024 * OJO[0]) + "</svg>\n")
 
 # Rótulo de dentro de la app: OwnTV lo pinta en dos piezas («own» crema, «tv» acento) de 988 × 182.
