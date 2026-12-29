@@ -5,7 +5,8 @@
 No es una copia del código: aquí solo está la capa de marca. Cada día, `compilar.yml` mira si OwnTV tiene versión nueva, la descarga, le aplica la capa y publica el resultado en «Releases», de donde se actualiza la app.
 
 - `marca/res`: recursos con el mismo nombre que los de OwnTV (los sustituyen).
-- `herramientas/aplicar.py`: copia los recursos, cambia «OwnTV» por «NoxTv» en los textos y dos líneas de código (identificador de la app y de dónde se actualiza). Si OwnTV cambia algo de eso, falla y no publica; la app sigue como estaba.
+- `marca/codigo/NoxInicio.kt`: ajustes de fábrica (acento naranja).
+- `herramientas/aplicar.py`: copia los recursos, cambia «OwnTV» por «NoxTv» en los textos y tres líneas de código (identificador, de dónde se actualiza y la llamada a los ajustes de fábrica). Si OwnTV cambia algo de eso, falla y no publica; la app sigue como estaba.
 - `herramientas/generar_marca.py`: rehace `marca/res` si cambia el logo.
 
 Para sacar un cambio de marca sin versión nueva de OwnTV: Actions → NoxTv → Run workflow, con revisión 1 a 4.

@@ -2,7 +2,7 @@
 """Pone la marca Nox a una copia limpia de OwnTV, justo antes de compilar.
 
 Uso: aplicar.py <OwnTV> <OwnTV_Core> <dueño/repo de las versiones>
-Solo cambia dos líneas de código y añade recursos en app/src/standard/res, que Android
+Solo cambia tres líneas de código y añade un archivo propio y recursos en app/src/standard/res, que Android
 antepone a los de OwnTV. Si OwnTV cambia algo de lo que dependemos, falla y no se publica nada.
 """
 import re, shutil, sys
@@ -21,6 +21,11 @@ def cambiar(ruta, viejo, nuevo):
 
 cambiar(app / "build.gradle.kts", 'applicationId = "tv.own.owntv"', f'applicationId = "{PAQUETE}"')
 cambiar(app / "src/main/java/tv/own/owntv/OwnTVApp.kt", 'releaseRepo = "ahXN00/OwnTV"', f'releaseRepo = "{repo}"')
+cambiar(app / "src/main/java/tv/own/owntv/OwnTVApp.kt", '        Perf.stamp("koin-started")\n',
+        '        Perf.stamp("koin-started")\n        tv.own.owntv.nox.NoxInicio.aplicar(this)\n')
+codigo = app / "src/standard/java/tv/own/owntv/nox"
+codigo.mkdir(parents=True)
+shutil.copy(marca.parent / "codigo/NoxInicio.kt", codigo)
 
 if destino.exists():
     sys.exit(f"OwnTV ya trae {destino}; hay que elegir otro sitio para la marca")
@@ -52,4 +57,4 @@ for carpeta in ("values", "values-es", "values-es-rUS"):
         total += len(vistos)
 if not total:
     sys.exit("No he encontrado ningún texto con «OwnTV»: ha cambiado la estructura")
-print(f"Marca aplicada: 2 líneas, {total} textos y {sum(1 for p in marca.rglob('*') if p.is_file())} recursos")
+print(f"Marca aplicada: 3 líneas, {total} textos y {sum(1 for p in marca.rglob('*') if p.is_file())} recursos")
