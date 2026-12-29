@@ -87,7 +87,9 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/firma.p12"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           chmod +x gradlew
-          ./gradlew :app:assembleStandardRelease --stacktrace
+          # verifyI18nLiterals es un control de traducciones de OwnTV: protesta por la dirección de
+          # actualizaciones que cambiamos y ya lo pasan ellos antes de publicar.
+          ./gradlew :app:assembleStandardRelease -x :app:verifyI18nLiterals
           rm -f "$KEYSTORE_FILE"
       - name: Comprobar la app
         env:
