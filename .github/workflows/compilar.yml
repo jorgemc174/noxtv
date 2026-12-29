@@ -108,6 +108,6 @@ jobs:
       - name: Publicar la versión
         run: |
           set -euo pipefail
-          awk -v v="$BASE" '$0 ~ ("^## " v "([ \t]|$)") {f=1; next} /^## v/ {f=0} f' owntv/CHANGELOG.md > notas.md
+          awk -v v="$BASE" '$0 ~ ("^## " v "([ \t]|$)") {f=1; next} /^## v/ {f=0} f' owntv/CHANGELOG.md | sed 's/@//g' > notas.md   # sin menciones: avisarían a sus colaboradores
           printf '\nBasada en OwnTV %s (GPL-3.0): https://github.com/ahXN00/OwnTV/tree/%s\n' "$BASE" "$BASE" >> notas.md
           gh release create "v$VERSION_NAME" "NoxTv-v$VERSION_NAME.apk" --target "$GITHUB_SHA" --title "NoxTv $VERSION_NAME" --notes-file notas.md
